@@ -457,15 +457,15 @@ function settle(S){const Q=S.filter(x=>x.py),miss=S.length-Q.length,paid={},owe=
   const net=ADU.map(c=>[c,paid[c]-owe[c]]),cr=net.filter(n=>n[1]>=1).sort((a,b)=>b[1]-a[1]),db=net.filter(n=>n[1]<=-1).map(n=>[n[0],-n[1]]).sort((a,b)=>b[1]-a[1]),tr=[];
   let i=0,j=0;while(i<db.length&&j<cr.length){const v=Math.min(db[i][1],cr[j][1]);if(v>=1)tr.push([db[i][0],cr[j][0],v]);db[i][1]-=v;cr[j][1]-=v;if(db[i][1]<1)i++;if(cr[j][1]<1)j++}
   const L=c=>PPL.find(p=>p[0]===c)[1];
-  return `<div class="h2" style="margin-top:12px">花費結算</div><table class="pvpp"><tr><th></th><th>應分</th><th>已出</th><th>差額</th></tr>${ADN.map(([c,l])=>{const d=paid[c]-owe[c];return `<tr><td>${l}${c==='y'?'<span class="sm">（含童）</span>':''}</td><td>${nt(owe[c])}</td><td>${nt(paid[c])}</td><td style="color:var(${d<-.5?'--bad':'--ok'})">${d>.5?'+':''}${nt(d)}</td></tr>`}).join('')}</table>
-   ${tr.length?tr.map(([a,b,v])=>`<div class="pvtr"><b>${L(a)}</b> 要給 <b>${L(b)}</b> <b>${nt(v)}</b></div>`).join(''):Q.length?'<div class="sm">目前不用互相給錢</div>':''}
-   ${miss?`<div class="sm" style="color:var(--bad)">有 ${miss} 筆花費還沒選誰出的錢，沒有算進結算</div>`:''}`}
+  return `<div class="h2" style="margin-top:12px">結算</div><div class="sm">預算和花費都算進來</div><table class="pvpp"><tr><th></th><th>應分</th><th>已出</th><th>差額</th></tr>${ADN.map(([c,l])=>{const d=paid[c]-owe[c];return `<tr><td>${l}${c==='y'?'<span class="sm">（含童）</span>':''}</td><td>${nt(owe[c])}</td><td>${nt(paid[c])}</td><td style="color:var(${d<-.5?'--bad':'--ok'})">${d>.5?'+':''}${nt(d)}</td></tr>`}).join('')}</table>
+   ${tr.length?tr.map(([a,b,v])=>`<div class="pvtr"><b>${L(a)}</b> 要給 <b>${L(b)}</b> <b>${nt(v)}</b></div>`).join(''):Q.length?'<div class="sm">目前不用互相給錢</div>':'<div class="sm">還沒有紀錄選了誰出的錢，加了就會算出誰該給誰</div>'}
+   ${miss?`<div class="sm" style="color:var(--bad)">有 ${miss} 筆還沒選誰出的錢，沒有算進結算</div>`:''}`}
 window.pvDOpen=v=>{PS.dOpen=v};
 function budSum(){const P=budList('plan'),S=budList('spend');
   const pt=P.reduce((s,x)=>s+twd(x.a,x.c),0),stt=S.reduce((s,x)=>s+twd(x.a,x.c),0),left=pt-stt,pc=pt?Math.min(100,stt/pt*100):0;
   return `<div class="card"><div class="pvs"><div><span class="lbl">預算</span><b>${nt(pt)}</b></div><div><span class="lbl">已花</span><b>${nt(stt)}</b></div><div><span class="lbl">剩下</span><b style="color:var(${left<0?'--bad':'--ok'})">${nt(left)}</b></div></div>
    <div class="pvbar"><i style="width:${pc}%;background:var(${left<0?'--bad':'--ac'})"></i></div>
-   <details class="pvx"${PS.dOpen?' open':''} ontoggle="pvDOpen(this.open)"><summary class="sm">每人明細</summary><table class="pvpp"><tr><th></th><th>預算</th><th>已花</th><th>剩下</th></tr>${PPL.map(([c,l])=>{const a=P.reduce((s,x)=>s+share(x)[c],0),b=S.reduce((s,x)=>s+share(x)[c],0);return `<tr><td>${l}</td><td>${nt(a)}</td><td>${nt(b)}</td><td style="color:var(${a-b<0?'--bad':'--ok'})">${nt(a-b)}</td></tr>`}).join('')}</table>${settle(S)}</details>
+   <details class="pvx"${PS.dOpen?' open':''} ontoggle="pvDOpen(this.open)"><summary class="sm">每人明細</summary><table class="pvpp"><tr><th></th><th>預算</th><th>已花</th><th>剩下</th></tr>${PPL.map(([c,l])=>{const a=P.reduce((s,x)=>s+share(x)[c],0),b=S.reduce((s,x)=>s+share(x)[c],0);return `<tr><td>${l}</td><td>${nt(a)}</td><td>${nt(b)}</td><td style="color:var(${a-b<0?'--bad':'--ok'})">${nt(a-b)}</td></tr>`}).join('')}</table>${settle(P.concat(S))}</details>
    <div class="sm">共同花費由五個大人平分，童的部分由妹負擔；日幣用目前匯率 ${fxRate('JPY')} 換算成台幣</div></div>`}
 function budView(k,own,ed){
   const L=budList(k).sort((a,b)=>(a.dt||'')<(b.dt||'')?(k==='spend'?1:-1):(a.dt||'')>(b.dt||'')?(k==='spend'?-1:1):(a.at||0)-(b.at||0));

@@ -114,6 +114,10 @@ body{touch-action:pan-y}#view{will-change:transform}
 .pvs>div{display:flex;justify-content:space-between;align-items:baseline;padding:3px 0}.pvs .lbl{font-size:.9rem}.pvs b{font-size:1.15rem;font-variant-numeric:tabular-nums}
 .pvbar{height:10px;border-radius:6px;background:var(--ln);margin:10px 0 6px;overflow:hidden}.pvbar i{display:block;height:100%}
 .pvp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:4px 0}.pvp button{border:1px solid var(--ln);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 2px;font-size:.85rem;cursor:pointer}.pvp button.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.pv2{grid-template-columns:2fr 1fr}
+.pvg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:4px 0}.pvg label{display:flex;align-items:center;gap:4px}.pvg span{flex:none;font-size:.9rem}.pvg input{flex:1;min-width:0;border:1px solid var(--ln);background:var(--bg);border-radius:10px;padding:8px 6px;font-size:16px;color:var(--ink)}
+.pvpp{width:100%;border-collapse:collapse;font-size:.8rem;margin:4px 0 6px;font-variant-numeric:tabular-nums}.pvpp th{color:var(--mu);font-weight:400;text-align:right;padding:2px 0}.pvpp td{text-align:right;padding:3px 0;border-top:1px solid var(--ln)}.pvpp td:first-child,.pvpp th:first-child{text-align:left}
+.pvx summary{cursor:pointer;padding:2px 0}
 .pvt{background:var(--acb);color:var(--ac);font-weight:400;white-space:nowrap}
 .pvd{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0 2px;border-top:2px solid var(--ln);margin-top:6px}
 details.card summary{cursor:pointer;padding:4px 0}
@@ -416,6 +420,12 @@ const amt=(a,c)=>c==='JPY'?`¥${Math.round(a).toLocaleString('en-US')}<span clas
 const budList=k=>Object.entries((PS.d&&PS.d.budget&&PS.d.budget[k])||{}).map(([id,v])=>({id,...v}));
 const PAY=[['cash','現金'],['card','信用卡'],['app','App 掃碼'],['tf','轉帳']];
 const OPTN={card:'卡別',app:'App'};
+const PPL=[['f','爸'],['m','媽'],['s','姐'],['y','妹'],['b','弟'],['k','童']],ADU=['f','m','s','y','b'];
+const share=x=>{const o={};PPL.forEach(([c])=>o[c]=0);if(x.pp)PPL.forEach(([c])=>o[c]=twd(+x.pp[c]||0,x.c));else ADU.forEach(c=>o[c]=twd(x.a,x.c)/ADU.length);return o};
+PS.sp=PS.sp||{};
+window.pvSp=(k,v)=>{PS.sp[k]=v;pvDraw()};
+window.pvPPSum=k=>{let t=0;PPL.forEach(([c])=>{const e=$('bp'+k+c);t+=e&&+e.value>0?+e.value:0});const e=$('bpt'+k);if(e)e.textContent=t?Math.round(t).toLocaleString('en-US'):'0'};
+window.pvPPAll=k=>{const v=$('bpa'+k).value;ADU.forEach(c=>{const e=$('bp'+k+c);if(e)e.value=v});pvPPSum(k)};
 const optList=k=>Object.values((PS.d&&PS.d.opts&&PS.d.opts[k])||{}).map(o=>o.n).filter(Boolean);
 PS.m=PS.m||{};PS.oo=PS.oo||{};
 window.pvPay=(k,v)=>{PS.m[k]=v;PS.oo[k]=0;pvDraw()};
@@ -423,20 +433,27 @@ window.pvOptOpen=(k,v)=>{PS.oo[k]=v;pvDraw();if(v)setTimeout(()=>{const e=$('bo'
 window.pvOptAdd=k=>{const m=PS.m[k],e=$('bo'+k),n=e?e.value.trim():'';if(!n){toast('先輸入'+OPTN[m]+'名稱');return}
   if(optList(m).includes(n)){PS.oo[k]=0;pvDraw();$('bs'+k).value=n;return}
   pvW('opts/'+m,{n,at:Date.now()},'push').then(()=>{PS.oo[k]=0;pvDraw();const s=$('bs'+k);if(s)s.value=n;toast('已新增「'+n+'」')},()=>{})};
-window.pvBudAdd=k=>{const n=$('bn'+k).value.trim(),a=parseFloat($('ba'+k).value),c=$('bc'+k).value,dt=$('bd'+k).value,m=PS.m[k]||'cash';
-  if(!n){toast('先輸入項目名稱');return}if(!(a>0)){toast('金額要大於 0');return}
+window.pvBudAdd=k=>{const n=$('bn'+k).value.trim(),c=$('bc'+k).value,dt=$('bd'+k).value,m=PS.m[k]||'cash',sp=PS.sp[k]==='p';let a=0,pp=null;
+  if(sp){pp={};PPL.forEach(([cd])=>{const e=$('bp'+k+cd),x=e?parseFloat(e.value):0;if(x>0){pp[cd]=x;a+=x}})}else a=parseFloat($('ba'+k).value);
+  if(!n){toast('先輸入項目名稱');return}if(!(a>0)){toast(sp?'至少填一個人的金額':'金額要大於 0');return}
   let s='';if(OPTN[m]){s=$('bs'+k)?$('bs'+k).value:'';if(!s){toast('先選'+OPTN[m]+'，沒有的話按「＋」新增');return}}
-  const v={n,a,c,dt:dt||ymdT(),m,s,at:Date.now(),by:pvWho(),r:pvOwner()?'o':'v'};
-  pvW('budget/'+k,v,'push').then(()=>toast('已加入'),()=>{});$('bn'+k).value='';$('ba'+k).value=''};
+  const v={n,a,c,dt:dt||ymdT(),m,s,at:Date.now(),by:pvWho(),r:pvOwner()?'o':'v'};if(pp)v.pp=pp;
+  pvW('budget/'+k,v,'push').then(()=>toast('已加入'),()=>{});['bn'+k,'ba'+k,'bpa'+k].concat(PPL.map(([cd])=>'bp'+k+cd)).forEach(i=>{const e=$(i);if(e)e.value=''});pvPPSum(k)};
 function budSum(){const P=budList('plan'),S=budList('spend');
   const pt=P.reduce((s,x)=>s+twd(x.a,x.c),0),stt=S.reduce((s,x)=>s+twd(x.a,x.c),0),left=pt-stt,pc=pt?Math.min(100,stt/pt*100):0;
   return `<div class="card"><div class="pvs"><div><span class="lbl">預算</span><b>${nt(pt)}</b></div><div><span class="lbl">已花</span><b>${nt(stt)}</b></div><div><span class="lbl">剩下</span><b style="color:var(${left<0?'--bad':'--ok'})">${nt(left)}</b></div></div>
-   <div class="pvbar"><i style="width:${pc}%;background:var(${left<0?'--bad':'--ac'})"></i></div><div class="sm">日幣用目前匯率 ${fxRate('JPY')} 換算成台幣</div></div>`}
+   <div class="pvbar"><i style="width:${pc}%;background:var(${left<0?'--bad':'--ac'})"></i></div>
+   <table class="pvpp"><tr><th></th><th>預算</th><th>已花</th><th>剩下</th></tr>${PPL.map(([c,l])=>{const a=P.reduce((s,x)=>s+share(x)[c],0),b=S.reduce((s,x)=>s+share(x)[c],0);return `<tr><td>${l}</td><td>${nt(a)}</td><td>${nt(b)}</td><td style="color:var(${a-b<0?'--bad':'--ok'})">${nt(a-b)}</td></tr>`}).join('')}</table>
+   <div class="sm">共同花費由五個大人平分；日幣用目前匯率 ${fxRate('JPY')} 換算成台幣</div></div>`}
 function budView(k,own,ed){
   const L=budList(k).sort((a,b)=>(a.dt||'')<(b.dt||'')?(k==='spend'?1:-1):(a.dt||'')>(b.dt||'')?(k==='spend'?-1:1):(a.at||0)-(b.at||0));
   const m=PS.m[k]||'cash',on=OPTN[m];
   const form=ed?`<div class="card"><div class="pva"><input id="bn${k}" placeholder="${k==='plan'?'預算項目，例如：團費':'花了什麼'}"></div>
-    <div class="pva"><select id="bc${k}"><option value="JPY">日幣</option><option value="TWD">台幣</option></select><input id="ba${k}" type="number" inputmode="decimal" min="0" placeholder="金額"></div>
+    <div class="pvp pv2">${[['a','共同（大人平分）'],['p','分人']].map(([v,l])=>`<button class="${(PS.sp[k]==='p'?'p':'a')===v?'on':''}" onclick="pvSp('${k}','${v}')">${l}</button>`).join('')}</div>
+    ${PS.sp[k]==='p'?`<div class="pva"><select id="bc${k}"><option value="JPY">日幣</option><option value="TWD">台幣</option></select><input id="bpa${k}" type="number" inputmode="decimal" min="0" placeholder="大人同價"><button class="btn ln" onclick="pvPPAll('${k}')">套用大人</button></div>
+      <div class="pvg">${PPL.map(([c,l])=>`<label><span>${l}</span><input id="bp${k}${c}" type="number" inputmode="decimal" min="0" placeholder="0" oninput="pvPPSum('${k}')"></label>`).join('')}</div>
+      <div class="sm" style="text-align:right">合計 <b id="bpt${k}">0</b></div>`
+    :`<div class="pva"><select id="bc${k}"><option value="JPY">日幣</option><option value="TWD">台幣</option></select><input id="ba${k}" type="number" inputmode="decimal" min="0" placeholder="金額"></div>`}
     <div class="pva"><label class="sm" for="bd${k}">日期</label><input id="bd${k}" type="date" value="${ymdT()}"></div>
     <div class="pvp">${PAY.map(([v,l])=>`<button class="${m===v?'on':''}" onclick="pvPay('${k}','${v}')">${l}</button>`).join('')}</div>
     ${on?`<div class="pva"><select id="bs${k}" style="flex:1"><option value="">選${on}</option>${optList(m).map(o=>`<option>${esc(o)}</option>`).join('')}</select><button class="pkb pkp" aria-label="新增${on}" onclick="pvOptOpen('${k}',${PS.oo[k]?0:1})"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
@@ -445,7 +462,7 @@ function budView(k,own,ed){
   const pay=x=>{const l=(PAY.find(p=>p[0]===x.m)||[])[1];return l?`<span class="st pvt">${l}${x.s?'・'+esc(x.s):''}</span>`:''};
   let g='',last=null;
   L.forEach(x=>{if(x.dt!==last){last=x.dt;const dsum=L.filter(y=>y.dt===x.dt).reduce((s,y)=>s+twd(y.a,y.c),0);g+=`<div class="pvd"><b>${x.dt?md(x.dt):'未填日期'}</b><span class="sm">${nt(dsum)}</span></div>`}
-    g+=`<div class="row"><div class="tx"><div>${esc(x.n)}${x.r==='v'?`<span class="sm">・${esc(x.by||'')}新增</span>`:''}</div><div>${amt(x.a,x.c)} ${pay(x)}</div></div>${own&&ed?`<button class="pkdel" onclick="pvDel('budget/${k}/${esc(x.id)}')">刪除</button>`:''}</div>`});
+    g+=`<div class="row"><div class="tx"><div>${esc(x.n)}${x.r==='v'?`<span class="sm">・${esc(x.by||'')}新增</span>`:''}</div><div>${amt(x.a,x.c)} ${pay(x)}</div>${x.pp?`<details class="pvx"><summary class="sm">分人・看每人金額</summary><div class="sm">${PPL.filter(([c])=>x.pp[c]).map(([c,l])=>`${l} ${c&&x.c==='JPY'?'¥'+Math.round(x.pp[c]).toLocaleString('en-US'):nt(x.pp[c])}`).join('・')}</div></details>`:''}</div>${own&&ed?`<button class="pkdel" onclick="pvDel('budget/${k}/${esc(x.id)}')">刪除</button>`:''}</div>`});
   return budSum()+form+`<div class="card"><div class="h2">${k==='plan'?'預算規劃':'花費紀錄'}</div>${g||`<div class="sm" style="padding:8px 0">還沒有${k==='plan'?'預算項目':'花費紀錄'}</div>`}</div>`;
 }
 function privView(){

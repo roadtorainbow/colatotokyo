@@ -385,9 +385,8 @@ function pvStart(){
   })).catch(()=>{PS.st='err';pvDraw()});
 }
 window.pvRetry=()=>{PS.st='idle';pvStart()};
-window.pvLogin=async()=>{put('trip_pv',1);try{const fb=await fbLoad(),pv=new fb.auth.GoogleAuthProvider();pvStart();
-  try{await fb.auth().signInWithPopup(pv)}catch(e){if(/popup/i.test(e.code||'')){await fb.auth().signInWithRedirect(pv);return}throw e}}
-  catch(e){toast('登入失敗，請再試一次')}};
+window.pvLogin=async()=>{put('trip_pv',1);PS.lerr='';try{const fb=await fbLoad(),pv=new fb.auth.GoogleAuthProvider();pvStart();await fb.auth().signInWithPopup(pv)}
+  catch(e){const c=String(e&&e.code||'');PS.lerr=/popup-blocked|operation-not-supported|web-storage/.test(c)?'登入視窗被擋住了。請直接打開 Brave 或 Chrome，在網址列輸入這個網頁的網址，再按一次登入。':/popup-closed|cancelled-popup/.test(c)?'登入沒有完成，再按一次「用 Google 登入」就好。':'登入失敗，請再試一次。';pvDraw()}};
 window.pvLogout=async()=>{try{const fb=await fbLoad();await fb.auth().signOut()}catch(e){}
   ['trip_pv','trip_pv_cache','trip_pv_role'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});PS.d=null;PS.role={};toast('已登出')};
 window.pvTab=t=>{PS.tab=t;put('trip_pv_tab',t);keepY(render);pvRemindIf()};
@@ -493,7 +492,7 @@ function budView(k,own,ed){
 }
 function privView(){
   const box=(m,b)=>`<div class="card"><div class="h2">待辦預算</div><p>${m}</p>${b||''}</div>`;
-  if(PS.st==='out')return box('這一頁只有規劃的人能看，請用 Google 帳號登入。','<button class="big" onclick="pvLogin()">用 Google 登入</button>');
+  if(PS.st==='out')return box('這一頁只有規劃的人能看，請用 Google 帳號登入。','<button class="big" onclick="pvLogin()">用 Google 登入</button>'+(PS.lerr?`<p class="warn" style="margin-top:10px;padding:10px 12px;border-radius:10px">${esc(PS.lerr)}</p>`:''));
   if(PS.st==='deny')return box(`這個帳號（${esc(PU&&PU.email||'')}）沒有權限看這一頁。`,'<button class="btn ln" onclick="pvLogout()">登出</button>');
   if(!PS.d)return PS.st==='err'?box('連不上網路，暫時打不開。','<button class="btn" onclick="pvRetry()">再試一次</button>'):box('載入中…');
   const ed=PS.st==='ok',own=pvOwner();
